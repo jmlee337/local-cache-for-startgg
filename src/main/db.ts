@@ -1935,18 +1935,23 @@ export function assignSetStation(
   }
 
   const { tournamentId } = set;
-  const station = db
-    .prepare(
-      'SELECT * FROM stations WHERE id = @stationId AND tournamentId = @tournamentId',
-    )
-    .get({ stationId, tournamentId }) as DbStation | undefined;
-  if (!station) {
-    throw new Error(`no such station: ${stationId}`);
+  applyMutations(set, []);
+  if (stationId !== 0) {
+    const station = db
+      .prepare(
+        'SELECT * FROM stations WHERE id = @stationId AND tournamentId = @tournamentId',
+      )
+      .get({ stationId, tournamentId }) as DbStation | undefined;
+    if (!station) {
+      throw new Error(`no such station: ${stationId}`);
+    }
+    set.stationId = stationId;
+    set.streamId = station.streamId;
+  } else {
+    set.stationId = null;
+    // streamId doesn't change
   }
 
-  applyMutations(set, []);
-  set.stationId = stationId;
-  set.streamId = station.streamId;
   set.updatedAt = Date.now() / 1000;
 
   db.prepare(

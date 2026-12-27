@@ -917,6 +917,27 @@ async function assignSetStation(
   return data.assignStation.updatedAt;
 }
 
+const UNASSIGN_SET_STATION_MUTATION = `
+  mutation unassignSetStation($setId: ID!) {
+    unassignStation(setId: $setId) {${UPDATE_SET_INNER}}
+  }
+`;
+async function unassignSetStation(setId: number | string): Promise<number> {
+  if (!apiKey) {
+    throw new Error('Please set API key.');
+  }
+
+  const data = await authenticatedFetchGql(
+    apiKey,
+    UNASSIGN_SET_STATION_MUTATION,
+    { setId },
+  );
+  if (!data.unassignStation) {
+    throw new Error(NO_RETURN_ERROR_MESSAGE);
+  }
+  return data.unassignStation.updatedAt;
+}
+
 const ASSIGN_SET_STREAM_MUTATION = `
   mutation assignSetStream($setId: ID!, $streamId: ID!) {
     assignStream(setId: $setId, streamId: $streamId) {${UPDATE_SET_INNER}}
@@ -938,6 +959,27 @@ async function assignSetStream(
     throw new Error(NO_RETURN_ERROR_MESSAGE);
   }
   return data.assignStream.updatedAt;
+}
+
+const UNASSIGN_SET_STREAM_MUTATION = `
+  mutation unassignSetStream($setId: ID!) {
+    unassignStream(setId: $setId) {${UPDATE_SET_INNER}}
+  }
+`;
+async function unassignSetStream(setId: number | string): Promise<number> {
+  if (!apiKey) {
+    throw new Error('Please set API key.');
+  }
+
+  const data = await authenticatedFetchGql(
+    apiKey,
+    UNASSIGN_SET_STREAM_MUTATION,
+    { setId },
+  );
+  if (!data.unassignStream) {
+    throw new Error(NO_RETURN_ERROR_MESSAGE);
+  }
+  return data.unassignStream.updatedAt;
 }
 
 const CALL_SET_MUTATION = `
@@ -1110,10 +1152,13 @@ function tryNextTransaction(id: number, slug: string) {
             }
           } else if (transaction.type === TransactionType.ASSIGN_STATION) {
             try {
-              updatedAt = await assignSetStation(
-                transaction.setId,
-                transaction.stationId,
-              );
+              updatedAt =
+                transaction.stationId === 0
+                  ? await unassignSetStation(transaction.setId)
+                  : await assignSetStation(
+                      transaction.setId,
+                      transaction.stationId,
+                    );
             } catch (e: any) {
               if (
                 e instanceof ApiError &&
@@ -1133,10 +1178,13 @@ function tryNextTransaction(id: number, slug: string) {
             }
           } else if (transaction.type === TransactionType.ASSIGN_STREAM) {
             try {
-              updatedAt = await assignSetStream(
-                transaction.setId,
-                transaction.streamId,
-              );
+              updatedAt =
+                transaction.streamId === 0
+                  ? await unassignSetStream(transaction.setId)
+                  : await assignSetStream(
+                      transaction.setId,
+                      transaction.streamId,
+                    );
             } catch (e: any) {
               if (
                 e instanceof ApiError &&

@@ -2265,11 +2265,30 @@ export default function Tournament() {
               {tournament && tournament.stations.length > 0 && (
                 <>
                   {reportSet?.station && (
-                    <ListItemText
-                      style={{ padding: '12px 0', margin: '8px 0 0' }}
+                    <ListItemButton
+                      disabled={choosing}
+                      disableGutters
+                      style={{ marginTop: '8px' }}
+                      onClick={async () => {
+                        setChoosing(true);
+                        try {
+                          await window.electron.assignSetStation(
+                            reportSet!.id,
+                            0,
+                          );
+                          setStationStreamDialogOpen(false);
+                          setReportDialogOpen(false);
+                        } catch (e: any) {
+                          showError(e instanceof Error ? e.message : e);
+                        } finally {
+                          setChoosing(false);
+                        }
+                      }}
                     >
-                      Assigned to station {reportSet!.station.number}
-                    </ListItemText>
+                      <ListItemText>
+                        Remove from station {reportSet!.station.number}
+                      </ListItemText>
+                    </ListItemButton>
                   )}
                   <List
                     disablePadding
